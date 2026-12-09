@@ -1,0 +1,64 @@
+{
+  "name": "dsh-portable-workspace",
+  "version": "0.1.16",
+  "type": "module",
+  "description": "移动工作区：把 DSH 的会话、插件、工程与交付放进移动盘 / U 盘，换电脑插上即用。①完全自包含、100% 不落本地，不惧换电脑与重装系统；②独立便携 web 实例，可多开、各自插件配置；③盘符无关识别 + 脱机；④scrypt 密码 + 一次性恢复密钥 + 密码提示 + 查看先验密码；⑤缺插件一键装 / 短名解析 / 兼容预检 / 按清单重装；⑥跨盘·本机会话双向迁移 + .zip 备份恢复 + 改名；⑦升级友好、零依赖、离线可用；⑧可选「同步本机登录」。",
+  "icon": "icon.svg",
+  "author": "AlecWong",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "portable-workspace",
+    "removable-drive",
+    "usb",
+    "移动工作区",
+    "plugin"
+  ],
+  "homepage": "https://github.com/littlekeyduck/dsh-portable-workspace#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/littlekeyduck/dsh-portable-workspace.git"
+  },
+  "bugs": {
+    "url": "https://github.com/littlekeyduck/dsh-portable-workspace/issues"
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "scripts/*.mjs",
+    "docs/",
+    "screenshots.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.2.1-rc.5"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}
