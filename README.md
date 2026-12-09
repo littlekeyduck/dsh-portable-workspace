@@ -1,87 +1,206 @@
-# 移动工作区插件（dsh-portable-workspace）
+# dsh-portable-workspace · 移动工作区
 
-让 DeepSeek Harness 在移动硬盘 / U 盘上创建**完全自包含的便携工作区**：会话、插件、工程文件、交付、日志、账号凭据全部落在盘上；拔盘显示脱机，插盘自动重新识别；换一台装了本插件的电脑即可继续工作。
+[中文](#中文) · [English](#english) · [Español](#español) · [日本語](#日本語) · [Français](#français) · [Deutsch](#deutsch) · [Русский](#русский)
 
-**功能特点**：①完全自包含、100% 不落本地，不惧换电脑与重装系统；②独立便携 web 实例，可多开、各自插件配置；③盘符无关识别 + 脱机；④scrypt 密码 + 一次性恢复密钥 + 密码提示 + 查看先验密码；⑤缺插件一键装 / 短名解析 / 兼容预检 / 按清单重装；⑥跨盘·本机会话双向迁移 + .zip 备份恢复 + 改名；⑦升级友好、零依赖、离线可用；⑧可选「同步本机登录」。
+让 DeepSeek / DSH 在移动硬盘或 U 盘上创建**完全自包含的便携工作区**：会话、插件、工程文件、交付物、日志与账号凭据全部存放在盘上；独立实例、可多开；换一台装了本插件的电脑插上盘即可继续工作。
 
-**0.1.6 新增**：依赖插件列表默认收起，可点「展开 / 收起」；已卸载的插件可从清单逐条移除（有密码的工作区需验证密码），移除后打开工作区不再反复提示「缺少插件」。
+---
 
-**0.1.7 新增**：迁移会话时把工程文件、交付物与附件一起搬走，并把会话正文里的旧绝对路径改写为新目录（换盘符同样有效），迁移完成后会提示复制了多少文件、改写了多少处路径。
+## 中文
 
-**0.1.8 新增**：文案更正——「加密工作区」统一改为「带密码的工作区」。密码用于打开工作区的校验（scrypt 单向哈希），不会加密盘上的会话、工程与交付文件。
+### 来源与致谢
+本插件基于 **AlecWong / YuJunZhiXue 的 `dsh-portable-workspace`**（原仓库 `Alec6636/dsh-portable-workspace`，MIT 许可）二次开发。核心的便携工作区机制（独立实例、`--patch` 覆盖、`DSH_HOME` 重定向、盘符无关识别、密码与恢复密钥等）来自原作者，在此致谢。
 
-**0.1.9 新增**：插件描述按八点功能重写（含可选的「同步本机登录」），并在插件仓库里声明三张展示截图（`screenshots.json`）。
+### 本次修改（littlekeyduck fork）
+- **一键迁移**：把「迁移会话 / 迁移插件 / 迁移自定义模型」整合到一个界面，三个区域可分别勾选、按顺序执行，带步骤进度显示。
+- **迁移会话增强**：本机→便携也复制工程文件；修正路径重写目标；附件/图片随会话一起迁移，解决迁移后图片加载失败；默认过滤无主题会话，可勾选显示。
+- **插件迁移**：可从本机客户端勾选已安装插件迁移到便携实例，默认迁移后不自动启动。
+- **自定义模型迁移**：把本机 `llm-pi-ai` 的 providers/models 与默认模型选择迁移到便携实例；模型区列出所有模型供勾选；修复配置持久化。
+- **工程文件排除规则**：迁移时可按目录名排除 `node_modules`、`.git`、`.tmp` 等，支持自定义，任意层级匹配。
+- **实例生命周期**：可单独关闭某个工作区的实例；可选「关闭本机客户端后便携实例继续运行」，下次打开客户端再关。
+- **备份**：备份列表新增「打开路径」，在文件管理器中打开对应备份文件夹。
+- **自定义源**：仓库提供 DSH 插件市场格式的 `index.json`，可作为自定义插件源使用。
 
-**0.1.10 新增**：插件描述压缩到 233 字，不再被 npm 的 255 字上限截断；并把 `screenshots.json` 纳入 npm 包（此前只在 GitHub 仓库里，市场截图不受影响）。
+### 功能截图
+| 主面板 | 工作区卡片 |
+| --- | --- |
+| ![主面板](docs/screenshots/01-main-panel.png) | ![工作区卡片](docs/screenshots/02-workspace-card.png) |
 
-**0.1.11 新增**：打开移动工作区时自动清理过期 / 失效的浏览器认证 Cookie，避免累积过多 Cookie 触发 Chrome 431「请求头过大」导致应用打不开；并保护正在运行的便携实例不被误清理。
+| 迁移会话 | 备份与恢复 |
+| --- | --- |
+| ![迁移会话](docs/screenshots/03-session-migrate.png) | ![备份与恢复](docs/screenshots/06-backup-restore.png) |
 
-**0.1.12 新增**：升级 DeepSeek Harness 前不再提示关闭便携实例，改为中性显示当前运行中的实例数量与名称；点「关闭全部便携实例」时顺带清理过期 / 失效的浏览器认证 Cookie；发布页图文教程改用干净模拟示意图，并新增一张打开工作区后的浏览器界面截图（全程虚构数据，保护隐私）。
-
-**0.1.13 新增**：打开工作区的弹窗里多了「固定端口」输入框和「更换端口」按钮 —— 填好端口点一次按钮就记住，下次打开继续用同一个端口（地址不再变）；端口被别的程序占用时会提示「端口被占用，请更换端口。」，改个数字再点即可；留空则和以前一样每次自动分配，自动分配的端口不会保存。插件市场的展示图一并更新：卡片前三张里就有「打开工作区后的浏览器界面」那张（全程虚构数据，保护隐私）。
-
-**0.1.14 修复**：上次记住的固定端口如果被别的程序占用，现在会直接打开打开弹窗、把那个端口填进输入框并在下面提示「上次用的端口被占用了，请更换其它端口。」，改个数字点「更换端口」即可；以前这种情况会把端口硬塞给实例，端口绑不上、地址一直不出来。端口没被占用时行为不变，照旧直接沿用；留空的照旧每次随机分配、不保存。
-
-**0.1.15 更新**：①「更换端口」现在会立刻生效 —— 点完按钮实例会用新端口重启，弹窗里的地址当场换成新地址，不用关掉重开；这次生效的端口会被记住，下次打开弹窗自动填回输入框（文本框留空则每次随机分配、不保存）。②面板右上角除了 DSH 版本，还会显示移动工作区插件自己的版本号，升级后一眼就能确认加载的是哪一版。③每点一次「更换端口」都会顺手清理一次失效的登录 Cookie，省得旧地址的残留 Cookie 越攒越多。
-
-**0.1.16 更新**：①随机分配到的端口不再显示在「固定端口」输入框里 —— 只有你自己填过、并且真的生效了的固定端口才会被记住并填回；随机端口下次打开依然是空的，照旧每次随机分配。②端口输入框宽度收窄到刚好放得下五位数，「更换端口」按钮紧跟其后靠左，离右下角的「在新窗口打开」拉开距离，不会点错。③如果输入框里的端口和你上次保存的完全一样，点「更换端口」不会再重启实例，只提示「与旧端口一致，未作变更。」。④输入框下方新增常驻说明：「端口范围 1024–65535，留空则每次随机分配。」，示例值与说明不再重复。
-
-## 工作原理（为什么 100% 落在盘上）
-
-打开工作区时，插件生成一个 `--patch` 覆盖层并启动**独立的便携实例**：
-
+### 工作原理
+打开工作区时，插件生成一份 `--patch` 覆盖层并启动独立便携实例：
 ```
-DeepSeek Harness.exe --expose-internals <cli.js> portable \
+DeepSeek.exe --expose-internals <cli.js> portable \
     --patch <工作区>/launch/cordis.patch.yml --port 0 --no-open
 ```
+- `DSH_HOME` 指向 `<root>/support/home`，profile、附件、存储全在盘上；
+- patch 覆盖 `session-persistence-jsonl.root` / `storage-json.root` → 会话与存储落在工作区目录；
+- patch 覆盖 `working-directory.defaultDirectory` / `workspace-controller.documentsDirectory` → 工程与交付落在 `Projects/<id>`；
+- 独立实例用随机端口 + token，不污染本机桌面版。
 
-- `DSH_HOME` 指向 `<root>/support/home` → profile、附件、storages 全在盘上；
-- patch 覆盖 `session-persistence-jsonl.root` / `storage-json.root` → 会话与存储落在工作区目录，多个工作区互不混淆；
-- patch 覆盖 `working-directory.defaultDirectory` 与 `workspace-controller.documentsDirectory` → 工程与交付落在 `Projects/<id>`；
-- patch 覆盖 `agent-default-model` → `provider: deepseek-account, model: deepseek-flash`，使用「同步本机登录」复制上盘的 DeepSeek 账号 grant，无需另配 API Key；
-- 便携实例是 CLI web host（`ELECTRON_RUN_AS_NODE=1`），**不启动 Electron 桌面壳**，因此没有 Electron `userData` 落本地的问题；
-- 每个实例用随机端口 + token，在独立窗口打开，不污染本机桌面版。
+### 安装
+从 DSH 插件市场安装，或添加自定义源：
+```
+https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+```
+安装后完全重启 DeepSeek，在侧栏打开「移动工作区」。
 
-## 使用流程
+### 自定义源
+本仓库根目录的 `index.json` 遵循 DSH 插件市场索引格式（format 1）。把上面的 URL 加入 `plugin-market` 的 `indexes` 即可从市场安装本插件及其后续版本。
 
-1. **初始化 / 扫描**：插盘后点「重新扫描」；盘符变化也能识别（靠根标记文件 + 本机 `roots.json` 里记住的非盘符路径）。拔盘后该卷进入「脱机的盘」区，显示「移动盘未连接」。
-2. **打开**：先验证密码（scrypt + 恒定时间比较，错误密码拒绝启动）。创建时的密码框要求输入两次并带「小眼睛」明文查看。通过后检查工作区声明的插件清单：
-   - 缺少 → 弹「缺少插件」对话框，区分必需 / 可选，给出「一键安装缺失插件」「连可选插件一起装」「跳过，直接打开」；
-   - 安装 = 用随包 pnpm 在便携 profile 里 `add`，并把带 `dsh.bundle` 的包追加进 `dsh.profile.bundles`（否则装了也不会被加载）；
-   - 兼容性预检（`engines.dsh` / `@deepseek-ai/*` peerDependencies 与本机 DSH 版本比对）：冲突时列出原因与处理方案，但**不阻断**安装/启动（最终由 Loader 裁决）；
-   - 可选插件 / 冲突都允许跳过，装完重开不会二次弹密码框。
-   - **解锁态只在 Host 进程内存里，不落盘**：登出、DSH 重启、插件重载、拔盘重扫、换盘符都会让它失效 → 再次打开重新验密码。
-3. **同步本机登录 / 退出登录**（可选，单向）：把本机 `.credentials.yaml`、`.anonymous-user-id` 复制到盘上的便携 home，永不从盘回写本机；「退出登录」删掉盘上这两个文件。这样换电脑不必重新登录。
-4. **工作区行按钮**：打开 / 登出 / 修改密码（旧密码 + 新密码 + 确认新密码）/ 添加插件 / 迁移 / 删除。删除须**手动输入固定文字**「我已知晓删除该工作区，无法恢复！」并**输入密码**（无密码留空），客户端与 Host 双重校验，防止误删或绕过接口。
-5. **添加插件到这块盘**：从 npm 官方源下载安装到移动盘的便携 profile（**不是从本机复制**），成功后自动激活 bundle，重启便携实例生效。内置**短名解析**：市场里的 `dsh-web-all` / `modlens` 会自动补全为真实包名 `@linxin666/dsh-web-all` / `@liustack/modlens`，并在最新版不兼容本机 DSH 时自动选最新兼容版本（如 `@linxin666/dsh-web-all@0.4.14`）；404 时给出「可能需要 scope 前缀」提示。
-6. **迁移**：「迁移」对话框可把工作区复制到另一块盘或本地硬盘路径，可勾选「迁移后删除源工作区」。迁移会：
-   - 重写 `workspace.json` 的 `rootId` 并记 `origin`；
-   - 重写每份会话日志 header 里的绝对 `cwd`，并把会话目录收拢到新 `projectKey(cwd)`（否则 jsonl 后端会判 corrupt）；
-   - 同步修正 workspace registry 的默认工作目录；
-   - 新路径写入本机索引，重新扫描即可识别（非固定盘符）。
-   - **0.1.2 起 · 有密码须确认**：源工作区设了密码时，迁移对话框会多出「工作区密码」一栏，必须填对密码才开始迁移；密码错会提示「工作区密码不正确。」并拒绝迁移，避免绕过密码把带密码的工作区整体搬走。没设密码的不受影响。
-   - **0.1.2 起 · 插件清单跟着走**：迁移会把源盘便携 profile 里装过的插件清单写进新工作区的 `workspace.json`（`plugins`），迁移完成提示会写明「已把 N 个插件写入清单」。下次打开该工作区会弹「缺少插件」→ 点「一键安装缺少的插件」即从 npm 装到目标盘；安装结果写在 `logs/plugins.log`。
-   - **为什么迁移后目录大小不一样**：`support/home`（整块盘共享的插件与账号数据，含几百 MB `node_modules`）按设计不随工作区搬迁，迁移只复制工作区数据（会话、工程、日志）。所以新根目录明显小于旧根是正常现象，不是数据丢失。
-7. **改名（0.1.3 新增）**：在工作区行点「改名」→ 弹框里把名字改成新的（不能和同一块盘上已有工作区重名）→ 点「确认改名」。看到列表里的名字立刻变新、会话和工程目录都没动，就是成功。
-8. **会话迁移（0.1.3 新增）**：点「会话迁移」→ 先选**来源**（「当前工作区」或「本机普通 DSH 会话」）→ 列表里勾选要搬的会话（可点「全选」）→ 选**目标**（另一块盘上的任意工作区，或「本机」）→ 想搬走而不是复制就勾「迁移后删除源会话」→ 点「开始迁移」。成功后在新工作区里能看到这些会话、打开不报损坏；选中的会话对应的**工程文件 / 交付物**也一起搬过去。（0.1.4 起列表显示**会话主题名称**，不再是一串 uuid 码；**有密码的工作区**点进来会先弹「先验证工作区密码」，填对才显示列表，保护会话标题隐私）。
-   - 会话日志、`session_projcache` 缓存、workspace 注册表里写死的绝对盘符路径都会自动改写，所以换盘 / 换电脑仍能打开。
-   - 支持「移动盘工作区 ↔ 本机普通 DSH 会话」双向；来源和目标不能是同一个（Host 端也会拦，避免自己覆盖自己）。
-9. **备份 / 恢复（0.1.3 新增）**：点「备份恢复」→ 在「最多保留 N 份」填数字（默认 5、上限 50）、按需勾「打开时自动备份」→ 点「立即备份」，列表里多出一条带时间戳的备份即成功（0.1.4 起快照打成**压缩包** `Portable-Backups/<工作区>/<时间戳>.zip`，里面含 `workspace/`、`project/` 和 `backup.json`；旁边一份同名 `.json` 记备份信息，列表里带「ZIP」标记的就是它。恢复时兼容 0.1.3 及更早留下的旧「散目录」备份，照常能选、能恢复）。恢复时：列表里选一份 → 选「恢复到」的目标（可以是另一块盘的工作区，也可以恢复到别的已有工作区）→ **手动输入固定文字**「我已知晓恢复操作将覆盖原有移动工作区，请谨慎操作！」→ 输入**被覆盖那个工作区**的密码（没设密码留空）→ 点「确认恢复」。客户端和 Host 都会校验文字与密码，少一样都不执行；恢复会先自动留一份「覆盖前」快照再整份覆盖，并重写会话 / 注册表 / 启动脚本路径。
-10. **忘记密码也能找回（0.1.4 新增）**：新建工作区或「修改密码」时，弹框里多一栏「密码提示」（选填，写一句只有你自己看得懂的提醒，例如「第一只猫的名字」）。设好密码点确认后，会弹出一个「恢复密钥」窗口，里面是一串 `XXXX-XXXX-XXXX-XXXX` 的字符 —— **这串码只显示这一次，关掉就再也看不到**，立刻用纸笔抄下来或存进密码管理器，再点「我已抄好」关掉。以后在解锁框点「忘记密码？」→ 填这串恢复密钥 → 填两遍新密码 → 点「重设密码」，看到提示「已重设」并能用新密码打开即成功。旧密钥用完立即作废，系统会再弹一串**新的恢复密钥**，同样抄走。没设密码的工作区不产生恢复密钥；密码提示只在解锁框下方显示你写的那句提醒，不会暴露密码本身。
-11. **有密码的工作区，更多操作要验证密码（0.1.4 新增）**：0.1.2 起「迁移」、0.1.3 起「删除 / 修改密码 / 恢复」已经要密码；0.1.4 再把「添加插件、改名、会话迁移、备份恢复」也补上 —— 这些弹框在**有密码的工作区**上会多出「工作区密码」一栏，填对才执行，填错提示「工作区密码不正确。」并拒绝。其中「会话迁移」更严格：有密码的工作区点进去**先弹一个「先验证工作区密码」的小框**，填对才让你看到会话列表（列表现在显示的是**会话主题名称**，没主题的显示「（无主题）」并带 id 前 8 位），防止别人绕过密码偷看会话标题。没设密码的工作区不受影响，照旧直接操作。
+---
 
-## 跨电脑
+## English
 
-在另一台电脑上：插盘 → 装本插件 → 侧栏打开「移动工作区」→ 扫描/识别 → 输入密码 → 打开。前提是该电脑装了 DeepSeek Harness（版本越接近越好）；缺插件会提示并一键安装到**盘上的便携 profile**。会话与工程文件与本机完全无关。
+### Origin & credits
+Fork of **AlecWong / YuJunZhiXue's `dsh-portable-workspace`** (original repo `Alec6636/dsh-portable-workspace`, MIT). The core portable-workspace design — detached instances, `--patch` overlays, `DSH_HOME` redirection, drive-letter-independent discovery, password/recovery — is theirs. Thanks to the original authors.
 
-## 工作机制与依赖
+### Changes in this fork (littlekeyduck)
+- **One-click migration**: sessions / plugins / custom models in one dialog; each section independently selectable, executed in order with a step progress bar.
+- **Session migration fixes**: local→portable now copies project files; corrected rewrite targets; attachments and images migrate with the session (fixes broken images after migration); untitled sessions hidden by default with an option to show them.
+- **Plugin migration**: pick plugins installed in the local client and migrate them into the portable instance; no auto-start by default.
+- **Custom model migration**: migrate local `llm-pi-ai` providers/models and the default model; all models listed with checkboxes; fixed config persistence.
+- **Exclude rules**: skip `node_modules`, `.git`, `.tmp`, ... (customizable, matched at any depth) when copying project files.
+- **Instance lifecycle**: stop a single workspace instance; optional "keep portable instances running when the local client closes".
+- **Backups**: "Open path" button reveals the backup folder in the OS file manager.
+- **Custom source**: an `index.json` in DSH plugin-market format is published in this repo.
 
-每个工作区 = 移动盘上的一份独立 DSH 数据 + 本机 DSH 启动的一个独立 CLI 实例。打开时生成 `--patch` 覆盖层并启动便携实例（见上文「工作原理」）。依赖全部是本机已有之物，**无需额外安装**：
+### Screenshots
+See the tables above (Chinese section); the UI is illustrated visually and needs no translation.
 
-- **本机 DeepSeek Harness**：用它的 CLI（`dsh-desktop-host/lib/cli.js`）、随包 node、随包 pnpm、asar 内的基础 bundles。插件本身**零 DSH 包依赖**，服务都从 `ctx` 运行时取得。
-- **npm 官方源可达**：仅「安装插件」时需要联网下载；已装过的插件全在盘上，离线也能开。
-- **盘上标记文件** `.dsh-portable.json`：盘符无关识别的桥梁；本机仅残留一个索引 `~/.dsh/portable-workspace/roots.json`（只记路径，不含任何工作区数据）。
+### How it works
+Opening a workspace generates a `--patch` overlay and starts a detached instance with `DSH_HOME` pointed at `<root>/support/home`; sessions, storages, projects and deliverables are all redirected onto the drive. Each instance uses a random port + token.
 
-## DeepSeek Harness 升级时，插件如何同步更新
+### Install
+Install from the DSH plugin market, or add this custom source URL:
+```
+https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+```
+Fully restart DeepSeek, then open "Portable Workspace" from the sidebar.
 
-★ 升级DeepSeek Harness前先点「关闭全部便携实例」，升级完成后点「重新扫描」即可。如果「关闭全部便携实例」后，自动升级DeepSeek Harness 失败，可能是DeepSeek Harness 某个版本缺陷 或其它插件占用，需退出完全退出DeepSeek Harness 后手动升级。
+---
+
+## Español
+
+### Origen y créditos
+Este plugin es un fork de **`dsh-portable-workspace` de AlecWong / YuJunZhiXue** (repositorio original `Alec6636/dsh-portable-workspace`, licencia MIT). El diseño central del espacio de trabajo portátil — instancias independientes, superposiciones `--patch`, redirección de `DSH_HOME`, detección independiente de la letra de unidad, contraseña y recuperación — es obra de los autores originales. Gracias.
+
+### Cambios en este fork (littlekeyduck)
+- **Migración con un clic**: sesiones / plugins / modelos personalizados en un mismo diálogo, cada sección seleccionable por separado, ejecutadas en orden con barra de progreso.
+- **Migración de sesiones**: local→portátil ahora copia los archivos del proyecto; rutas reescritas correctamente; los adjuntos y las imágenes se migran con la sesión; las sesiones sin título se ocultan por defecto.
+- **Migración de plugins**: elige plugins instalados en el cliente local y migra a la instancia portátil; sin inicio automático por defecto.
+- **Migración de modelos personalizados**: migra providers/models de `llm-pi-ai` y el modelo por defecto; todos los modelos listados con casillas; corregida la persistencia.
+- **Reglas de exclusión**: omite `node_modules`, `.git`, `.tmp`, ... (personalizable, en cualquier nivel) al copiar archivos.
+- **Ciclo de vida**: detener una instancia concreta; opción de mantener las instancias activas al cerrar el cliente local.
+- **Copias de seguridad**: botón "Abrir ruta" muestra la carpeta de la copia en el explorador.
+- **Fuente personalizada**: `index.json` en formato del mercado de DSH publicado en este repositorio.
+
+### Instalación
+Instala desde el mercado de plugins de DSH o añade esta fuente personalizada:
+```
+https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+```
+Reinicia DeepSeek por completo y abre "Espacio de trabajo portátil" en la barra lateral.
+
+---
+
+## 日本語
+
+### 出自とクレジット
+本プラグインは **AlecWong / YuJunZhiXue 氏の `dsh-portable-workspace`**（元リポジトリ `Alec6636/dsh-portable-workspace`、MIT ライセンス）のフォークです。独立インスタンス、`--patch` オーバーレイ、`DSH_HOME` リダイレクト、ドライブ文字非依存の検出、パスワード/復旧などの中核設計は原作者によるものです。感謝します。
+
+### 本フォークの変更点（littlekeyduck）
+- **ワンクリック移行**：セッション / プラグイン / カスタムモデルを一画面で選択、各セクション個別に切り替え可能、順番に実行し進捗バーを表示。
+- **セッション移行の改善**：ローカル→ポータブルでもプロジェクトファイルをコピー、パス書き換え先を修正、添付画像も一緒に移行（移行後の画像表示失敗を修正）、無題セッションは既定で非表示。
+- **プラグイン移行**：ローカルクライアントのインストール済みプラグインを選択して移行、既定では移行後に自動起動しない。
+- **カスタムモデル移行**：`llm-pi-ai` の providers/models と既定モデルを移行、全モデルをチェックボックスで選択、設定の永続化を修正。
+- **除外ルール**：プロジェクトコピー時に `node_modules` / `.git` / `.tmp` などを任意階層で除外（カスタマイズ可）。
+- **インスタンス管理**：個別インスタンスの停止、ローカルクライアント終了後もポータブルインスタンスを維持するオプション。
+- **バックアップ**：「パスを開く」ボタンでバックアップ folder をファイルマネージャーで表示。
+- **カスタムソース**：DSH プラグインmarket 形式の `index.json` を公開。
+
+### インストール
+DSH プラグインmarket から、または以下のカスタムソースから導入：
+```
+https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+```
+DeepSeek を完全に再起動し、サイドバーから「移動ワークスペース」を開いてください。
+
+---
+
+## Français
+
+### Origine et remerciements
+Fork de **`dsh-portable-workspace` par AlecWong / YuJunZhiXue** (dépôt d'origine `Alec6636/dsh-portable-workspace`, licence MIT). La conception centrale — instances détachées, superpositions `--patch`, redirection `DSH_HOME`, détection indépendante de la lettre de lecteur, mot de passe/récupération — est l'œuvre des auteurs originaux. Merci.
+
+### Modifications de ce fork (littlekeyduck)
+- **Migration en un clic** : sessions / plugins / modèles personnalisés dans une même boîte, chaque section activable séparément, exécution ordonnée avec barre de progression.
+- **Migration des sessions** : local→portable copie désormais les fichiers du projet ; cibles de réécriture corrigées ; pièces jointes et images migrées avec la session (correction des images cassées) ; sessions sans titre masquées par défaut.
+- **Migration des plugins** : choisissez les plugins installés localement et migrez-les vers l'instance portable ; pas de démarrage automatique par défaut.
+- **Migration des modèles** : migre les providers/models `llm-pi-ai` et le modèle par défaut ; tous les modèles listés avec cases à cocher ; persistance corrigée.
+- **Règles d'exclusion** : ignorer `node_modules`, `.git`, `.tmp`, ... (personnalisable, à tout niveau) lors de la copie.
+- **Cycle de vie** : arrêter une instance précise ; option pour garder les instances actives à la fermeture du client local.
+- **Sauvegardes** : bouton « Ouvrir le chemin » révélant le dossier de sauvegarde.
+- **Source personnalisée** : `index.json` au format market de DSH publié dans ce dépôt.
+
+### Installation
+Installez depuis le market de plugins DSH ou ajoutez cette source personnalisée :
+```
+https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+```
+Redémarrez complètement DeepSeek puis ouvrez « Espace de travail portable » dans la barre latérale.
+
+---
+
+## Deutsch
+
+### Herkunft und Danksagung
+Fork von **`dsh-portable-workspace` von AlecWong / YuJunZhiXue** (Originalrepo `Alec6636/dsh-portable-workspace`, MIT-Lizenz). Das Kernkonzept — getrennte Instanzen, `--patch`-Overlays, `DSH_HOME`-Umleitung, laufwerksbuchstabenunabhängige Erkennung, Passwort/Wiederherstellung — stammt von den Originalautoren. Danke.
+
+### Änderungen in diesem Fork (littlekeyduck)
+- **Ein-Klick-Migration** : Sitzungen / Plugins / eigene Modelle in einem Dialog, jede Sektion einzeln auswählbar, sequentielle Ausführung mit Fortschrittsbalken.
+- **Sitzungsmigration** : lokal→portable kopiert jetzt Projektdateien; Rewrite-Ziele korrigiert; Anhänge und Bilder wandern mit der Sitzung (behebt fehlende Bilder nach Migration); unbenannte Sitzungen standardmäßig ausgeblendet.
+- **Plugin-Migration** : lokal installierte Plugins auswählen und in die portable Instanz migrieren; kein automatisierter Start standardmäßig.
+- **Modell-Migration** : `llm-pi-ai` Provider/Modelle und Standardmodell migrieren; alle Modelle mit Checkboxen; Persistenz korrigiert.
+- **Ausschlussregeln** : `node_modules`, `.git`, `.tmp`, ... (anpassbar, auf jeder Ebene) beim Kopieren überspringen.
+- **Instanzverwaltung** : einzelne Instanz stoppen; Option, portable Instanzen beim Schließen des lokalen Clients laufen zu lassen.
+- **Backups** : Schaltfläche „Pfad öffnen" zeigt den Backup-Ordner im Dateimanager.
+- **Eigene Quelle** : `index.json` im DSH-Plugin-Market-Format in diesem Repo.
+
+### Installation
+Aus dem DSH-Plugin-Market oder über diese benutzerdefinierte Quelle installieren:
+```
+https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+```
+DeepSeek vollständig neu starten und „Portabler Arbeitsbereich" in der Seitenleiste öffnen.
+
+---
+
+## Русский
+
+### Происхождение и благодарности
+Это форк **`dsh-portable-workspace` от AlecWong / YuJunZhiXue** (оригинальный репозиторий `Alec6636/dsh-portable-workspace`, лицензия MIT). Основная идея переносимого рабочего пространства — отдельные экземпляры, наложения `--patch`, перенаправление `DSH_HOME`, определение без привязки к букве диска, пароль/восстановление — принадлежит оригинальным авторам. Спасибо.
+
+### Изменения в этом форке (littlekeyduck)
+- **Миграция в один клик** : сеансы / плагины / пользовательские модели в одном окне; каждый раздел включается отдельно; последовательное выполнение с индикатором прогресса.
+- **Миграция сеансов** : локальный→переносимый теперь копирует файлы проекта; исправлены цели перезаписи путей; вложения и изображения переносятся вместе с сеансом (исправлена загрузка картинок после миграции); сеансы без заголовка скрыты по умолчанию.
+- **Миграция плагинов** : выбор установленных локально плагинов для переноса в переносимый экземпляр; без автозапуска по умолчанию.
+- **Миграция моделей** : перенос `llm-pi-ai` providers/models и модели по умолчанию; все модели со флажками; исправлено сохранение настроек.
+- **Правила исключения** : пропускать `node_modules`, `.git`, `.tmp`, ... (настраиваемо, на любом уровне) при копировании.
+- **Управление экземплярами** : остановка одного экземпляра; опция сохранять переносимые экземпляры при закрытии локального клиента.
+- **Резервные копии** : кнопка «Открыть путь» показывает папку копии в файловом менеджере.
+- **Пользовательский источник** : `index.json` в формате маркета плагинов DSH опубликован в этом репозитории.
+
+### Установка
+Установите из маркета плагинов DSH или добавьте пользовательский источник:
+```
+https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+```
+Полностью перезапустите DeepSeek и откройте «Переносимое рабочее пространство» в боковой панели.
+
+---
+
+MIT License · Copyright (c) AlecWong / YuJunZhiXue · Fork changes © littlekeyduck

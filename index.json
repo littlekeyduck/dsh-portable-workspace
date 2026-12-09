@@ -37,8 +37,8 @@
       },
       "versions": [
         {
-          "version": "0.1.16",
-          "publishTimestamp": 1796817045,
+          "version": "0.1.17",
+          "publishTimestamp": 1796788564,
           "source": {
             "type": "git",
             "url": "https://github.com/littlekeyduck/dsh-portable-workspace",
