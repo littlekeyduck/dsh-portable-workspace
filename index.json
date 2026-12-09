@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Littlekeyduck DSH plugins",
+    "zh": "Littlekeyduck 插件源"
+  },
+  "description": {
+    "en": "Portable workspace: sessions, plugins, projects and deliverables on a removable disk, with unified migration of sessions/plugins/models.",
+    "zh": "移动工作区：会话、插件、工程与交付放进移动盘/U盘，支持会话/插件/模型一键迁移。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-portable-workspace",
+      "title": {
+        "en": "Portable Workspace",
+        "zh": "移动工作区"
+      },
+      "description": {
+        "en": "Self-contained DSH working state on a removable disk; independent portable instances; unified migration of sessions, plugins and custom models; two-way session migration, backups and recovery.",
+        "zh": "移动盘上的完整 DSH 工作区；独立便携实例；会话/插件/自定义模型一键迁移；双向会话迁移、备份恢复。"
+      },
+      "author": "littlekeyduck",
+      "homepage": "https://github.com/littlekeyduck/dsh-portable-workspace#readme",
+      "repository": {
+        "url": "https://github.com/littlekeyduck/dsh-portable-workspace"
+      },
+      "icon": "icon.svg",
+      "metadata": {
+        "keywords": [
+          "dsh",
+          "portable",
+          "workspace",
+          "usb",
+          "session",
+          "migration"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.16",
+          "publishTimestamp": 1796817045,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/littlekeyduck/dsh-portable-workspace",
+            "commit": "cf94478b0bbd3e760264d1d9981bc70ec037b9c2"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-rc.5"
+          }
+        }
+      ]
+    }
+  ]
+}
