@@ -42,7 +42,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/littlekeyduck/dsh-portable-workspace",
-            "commit": "0b4e8c8a50db4ad97214337874a8d57d2eba1b94"
+            "commit": "062403baef7036936f87f20f0abc9eb4091017f4"
           },
           "engines": {
             "dsh": ">=0.2.1-rc.5"
