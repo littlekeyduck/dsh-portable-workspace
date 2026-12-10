@@ -45,6 +45,7 @@ import {
   installedPackages,
   localClientPlugins,
   localModelConfig,
+  mergeModelConfigIntoProfile,
   normalizePluginEntry,
   profileExists,
   runPnpm,
@@ -77,7 +78,7 @@ import {
 } from './lib/workspace.js'
 import { findPortableRoots, readMarker, rootIsReachable, rootPathOf } from './lib/volumes.js'
 import { checkCompatibilities } from './lib/compatibility.js'
-import { clearAccount, describeAccount, importAccount, localHome } from './lib/credentials.js'
+import { clearAccount, describeAccount, importAccount, localHome, mergeCredentialRefs } from './lib/credentials.js'
 import { countSessionLogs, DEFAULT_EXCLUDE_NAMES, healSessionCwds, healProjcacheCwds, listSessions, transferSessions } from './lib/sessions.js'
 import { notFoundHint, resolvePluginSpec } from './lib/names.js'
 import {
@@ -1577,12 +1578,24 @@ export async function dispatch(ctx, settings, connection, req, res, opts = {}) {
       // Regenerate the launch patch now so a running instance picks it up on
       // its next restart without waiting for an explicit open.
       await writeLaunchPatch(found.paths, config).catch(() => undefined)
+      // CRITICAL: the model UI reads/writes the profile's OWN cordis.patch.yml,
+      // not the launch --patch overlay. Merge the providers + default model
+      // there too, otherwise the model page shows empty API URL/model catalog.
+      const layout = layoutOf(root)
+      await ensurePortableProfile(layout)
+      const profileEntries = await mergeModelConfigIntoProfile(layout.profileDir, config).catch(() => [])
+      // Migrated providers reference API keys by env name (e.g. S_API_KEY).
+      // Copy any missing key refs from the local client so the portable UI
+      // does not report "environment variable not detected".
+      const refs = await mergeCredentialRefs(layout.homeDir).catch(() => ({ added: [], skipped: [] }))
       const defaultModel = config.defaultModel ?? {}
       sendJson(res, 200, {
         ok: true,
         provider: defaultModel.provider ?? '',
         model: defaultModel.model ?? '',
         hasProviders: !!(config.llmProviders && config.llmProviders.providers),
+        profileEntries,
+        credentialRefsAdded: refs.added,
       })
       return { handled: true }
     }
