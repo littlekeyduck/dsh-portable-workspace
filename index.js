@@ -25,7 +25,7 @@ import {
   TOOL_NAME,
   VENDORED_PLUGIN_DIR,
 } from './lib/constants.js'
-import { appendLog, ensureDir, exists, isDirectory, readJson, readTextFrom, writeJson } from './lib/fsx.js'
+import { appendLog, ensureDir, exists, isDirectory, readJson, readTextFrom, writeJson, removeTree } from './lib/fsx.js'
 import {
   buildLaunchPlan,
   extractUrl,
@@ -76,7 +76,7 @@ import {
   applyBackup,
   rotatePassword,
 } from './lib/workspace.js'
-import { findPortableRoots, readMarker, rootIsReachable, rootPathOf } from './lib/volumes.js'
+import { findPortableRoots, readMarker, rootIsReachable, rootPathOf, checkRootTarget } from './lib/volumes.js'
 import { checkCompatibilities } from './lib/compatibility.js'
 import { clearAccount, describeAccount, importAccount, localHome, mergeCredentialRefs } from './lib/credentials.js'
 import { countSessionLogs, DEFAULT_EXCLUDE_NAMES, healSessionCwds, healProjcacheCwds, listSessions, transferSessions } from './lib/sessions.js'
@@ -651,6 +651,21 @@ async function rememberRoots(entries) {
  */
 async function clearIndex() {
   await writeJson(indexFile(), { version: 1, roots: [] })
+}
+
+/**
+ * Forget ONE remembered root (e.g. an offline drive the user removed). Only
+ * touches the local path index; never deletes any data on the volume.
+ * @returns true when an entry was actually removed.
+ */
+async function forgetRoot(root) {
+  const target = String(root ?? '').trim().toLowerCase()
+  if (target === '') return false
+  const current = await readIndex()
+  const kept = current.filter((entry) => entry.root.toLowerCase() !== target)
+  if (kept.length === current.length) return false
+  await writeJson(indexFile(), { version: 1, roots: kept })
+  return true
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1239,6 +1254,16 @@ function requireField(body, field) {
   return value.trim()
 }
 
+/** Verify a target root's drive/volume exists before creating anything. */
+async function assertRootTarget(root) {
+  const check = await checkRootTarget(root)
+  if (check.ok === true) return check
+  const error = new Error(check.message || '目标盘符不存在或不可用。')
+  error.code = check.reason === 'drive-missing' ? 'drive-missing' : 'invalid-body'
+  error.drive = check.drive
+  throw error
+}
+
 /** Optional string field. */
 function optionalField(body, field) {
   const value = body?.[field]
@@ -1330,8 +1355,55 @@ export async function dispatch(ctx, settings, connection, req, res, opts = {}) {
       return { handled: true }
     }
 
+    case '/root/delete': {
+      // Delete an ENTIRE portable instance (root): stop every workspace under
+      // it, remove the whole directory tree and forget the root in the index.
+      // Requires the typed confirmation phrase; destructive and irreversible.
+      const root = requireField(body, 'root')
+      // Simple confirmation: just type "确认" (or the original phrase for
+      // backwards compatibility). Destructive and irreversible.
+      const phrase = String(body.confirmPhrase ?? '').trim()
+      if (phrase !== '确认' && phrase.toLowerCase() !== 'confirm' && !DELETE_CONFIRM_PHRASES.includes(phrase)) {
+        failPassword('请输入「确认」后再删除。')
+      }
+      const workspaces = await listWorkspaces(root).catch(() => [])
+      let stopped = 0
+      for (const ws of workspaces) {
+        const did = await stopRunningInstance(ws.paths).catch(() => false)
+        if (did) stopped += 1
+        clearUnlocked(root, ws.manifest.id)
+      }
+      // Remove ONLY the directories/files this plugin owns. Never delete the
+      // root itself or unrelated user content (e.g. .dsh, Documents, personal
+      // files) that happens to live in the same folder.
+      const layout = layoutOf(root)
+      const owned = [
+        layout.markerPath,
+        layout.workspacesDir,
+        layout.projectsDir,
+        layout.supportDir,
+        backupsRootOf(root),
+      ]
+      for (const target of owned) {
+        await removeTree(target).catch(() => undefined)
+      }
+      await forgetRoot(root)
+      sendJson(res, 200, { ok: true, root, workspaces: workspaces.length, stopped, removed: owned })
+      return { handled: true }
+    }
+
+    case '/root/forget': {
+      // Remove an offline/removed drive from the local roots index. Does not
+      // touch any files on the volume — it only stops the panel listing it.
+      const root = requireField(body, 'root')
+      const removed = await forgetRoot(root)
+      sendJson(res, 200, { ok: true, removed, root })
+      return { handled: true }
+    }
+
     case '/root/init': {
       const root = requireField(body, 'root')
+      await assertRootTarget(root)
       const result = await ensurePortableRoot(root)
       await rememberRoots([{ root, drive: '', marker: result.marker }]).catch(() => undefined)
       sendJson(res, 200, {
@@ -1351,7 +1423,11 @@ export async function dispatch(ctx, settings, connection, req, res, opts = {}) {
 
     case '/create': {
       const root = requireField(body, 'root')
-      await ensurePortableRoot(root)
+      await assertRootTarget(root)
+      const initialized = await ensurePortableRoot(root)
+      // Creating a workspace also initializes its root. Remember it so the
+      // new volume/root survives a rescan (same as the old /root/init button).
+      await rememberRoots([{ root, drive: '', marker: initialized.marker }]).catch(() => undefined)
       const plugins = Array.isArray(body.plugins)
         ? body.plugins.map(normalizePluginEntry).filter(Boolean)
         : []

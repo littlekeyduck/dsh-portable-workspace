@@ -40,9 +40,13 @@ window.__ModuleLoader__.load({
       'panel.scanning': '正在扫描磁盘…',
       'panel.empty': '没有发现移动工作区。请插入移动盘，或在下面初始化一个。',
       'panel.offlineTitle': '脱机的盘',
+      'panel.offlineRemove': '移除',
+      'panel.offlineRemoveHint': '只从列表移除记录，不删除盘上的任何文件',
+      'panel.offlineRemoved': '已移除脱机盘记录',
       'panel.noWorkspace': '这块盘上还没有工作区。',
       'panel.createTitle': '新建移动工作区',
       'panel.createInstance': '新建便携实例',
+      'panel.defaultWorkspaceName': '主工作区',
       'panel.name': '名称',
       'panel.namePlaceholder': '例如：甲方案',
       'panel.passwordLabel': '密码（留空则不设密码）',
@@ -75,7 +79,7 @@ window.__ModuleLoader__.load({
       'panel.delete': '删除',
       'panel.deleteConfirm': '删除这个工作区？它的会话与日志会一起删除。',
       'panel.settings': '设置',
-      'panel.projectDir': '工程目录',
+      'panel.projectDir': '记忆目录',
       'panel.logs': '启动日志',
       'panel.starter': '生成启动脚本',
       'panel.free': '可用',
@@ -180,6 +184,9 @@ window.__ModuleLoader__.load({
       'panel.deletePasswordLabel': '工作区密码',
       'panel.deletePasswordPlaceholder': '有密码则输入，无密码留空',
       'panel.deleteNow': '确认删除',
+      'panel.deleteInstance': '删除整个实例',
+      'panel.deleteInstanceWarn': '警告：这会删除该盘上的整个实例（所有工作区、会话、工程与交付），不可恢复！',
+      'panel.deleteConfirmWord': '确认',
       'panel.accountLogout': '退出登录',
       'panel.accountLogoutBody': '删除移动盘上复制过来的登录凭据。下次打开如需使用账号，请重新点「同步本机登录」。',
       'panel.signedOut': '已退出登录',
@@ -271,9 +278,13 @@ window.__ModuleLoader__.load({
       'panel.scanning': 'Scanning drives…',
       'panel.empty': 'No portable root found. Insert the drive, or initialize one below.',
       'panel.offlineTitle': 'Offline volumes',
+      'panel.offlineRemove': 'Remove',
+      'panel.offlineRemoveHint': 'Only removes the entry from the list; no files on the drive are deleted',
+      'panel.offlineRemoved': 'Offline drive removed',
       'panel.noWorkspace': 'No workspace on this volume yet.',
       'panel.createTitle': 'New workspace',
       'panel.createInstance': 'New portable instance',
+      'panel.defaultWorkspaceName': 'Main workspace',
       'panel.name': 'Name',
       'panel.namePlaceholder': 'e.g. Client Alpha',
       'panel.passwordLabel': 'Password (leave empty for none)',
@@ -306,7 +317,7 @@ window.__ModuleLoader__.load({
       'panel.delete': 'Delete',
       'panel.deleteConfirm': 'Delete this workspace? Its sessions and logs are removed.',
       'panel.settings': 'Settings',
-      'panel.projectDir': 'Project folder',
+      'panel.projectDir': 'Memory folder',
       'panel.logs': 'Launch log',
       'panel.starter': 'Write launcher script',
       'panel.free': 'free',
@@ -411,6 +422,9 @@ window.__ModuleLoader__.load({
       'panel.deletePasswordLabel': 'Workspace password',
       'panel.deletePasswordPlaceholder': 'Enter it if set, otherwise leave empty',
       'panel.deleteNow': 'Delete now',
+      'panel.deleteInstance': 'Delete entire instance',
+      'panel.deleteInstanceWarn': 'Warning: this deletes the entire instance on this drive (all workspaces, sessions, projects and deliverables). This cannot be undone!',
+      'panel.deleteConfirmWord': 'confirm',
       'panel.accountLogout': 'Sign out',
       'panel.accountLogoutBody': 'Remove the copied sign-in credentials from the removable drive. Use "Copy my sign-in" again on the next open if you need the account.',
       'panel.signedOut': 'Signed out',
@@ -1145,7 +1159,6 @@ window.__ModuleLoader__.load({
       const [notice, setNotice] = React.useState('')
       const [dialog, setDialog] = React.useState(null)
       const [showCreate, setShowCreate] = React.useState(false)
-      const [showInit, setShowInit] = React.useState(false)
 
       const load = React.useCallback(
         async (viaScan = false) => {
@@ -1298,19 +1311,34 @@ window.__ModuleLoader__.load({
       )
 
       /** Delete a workspace after the typed-phrase + password dialog. */
+      /** Delete the ENTIRE portable instance (root) and rescan. */
       const deleteWorkspace = React.useCallback(
         async (volume, workspace, confirmPhrase, password) => {
-          const result = await run('delete', () =>
-            request('/delete', {
+          const result = await run('root/delete', () =>
+            request('/root/delete', {
               root: volume.root,
-              id: workspace.id,
               confirmPhrase,
               password: password ?? '',
             }),
           )
           if (result !== undefined) {
             setNotice(tRef.current('panel.delete'))
-            await load(false)
+            // Re-scan so the removed root/instance disappears from the list.
+            await load(true)
+          }
+        },
+        [run, load],
+      )
+
+      /** Delete an entire root instance from the volume-card button (0 workspaces allowed). */
+      const deleteRootInstance = React.useCallback(
+        async (volume, confirmPhrase) => {
+          const result = await run('root/delete', () =>
+            request('/root/delete', { root: volume.root, confirmPhrase }),
+          )
+          if (result !== undefined) {
+            setNotice(tRef.current('panel.delete'))
+            await load(true)
           }
         },
         [run, load],
@@ -1337,6 +1365,18 @@ window.__ModuleLoader__.load({
           const result = await run('stop', () => request('/logout', { root: volume.root, id: workspace.id }))
           if (result !== undefined) {
             setNotice(tRef.current('panel.instanceStopped'))
+            await load(false)
+          }
+        },
+        [run, load],
+      )
+
+      /** Remove an offline drive from the local roots list. */
+      const forgetOfflineRoot = React.useCallback(
+        async (root) => {
+          const result = await run('root/forget', () => request('/root/forget', { root }))
+          if (result !== undefined) {
+            setNotice(tRef.current('panel.offlineRemoved'))
             await load(false)
           }
         },
@@ -1464,7 +1504,6 @@ window.__ModuleLoader__.load({
         { style: { display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' } },
         h(Button, { onClick: () => void load(true), disabled: busy === 'scan' }, busy === 'scan' ? t('panel.scanning') : t('panel.scan')),
         h(Button, { onClick: () => setShowCreate(true), kind: 'primary' }, t('panel.createInstance')),
-        h(Button, { onClick: () => setShowInit(true) }, t('panel.initRoot')),
         h(Button, { onClick: () => void stopAll(), disabled: busy !== '' }, busy === 'stop-all' ? t('panel.stopAllWorking') : t('panel.stopAll')),
         data === null
           ? null
@@ -1517,16 +1556,13 @@ window.__ModuleLoader__.load({
                 ),
             h(
               'div',
-              { style: { marginLeft: 'auto', display: 'flex', gap: 6 } },
-              h(
-                Button,
-                {
-                  onClick: () => {
-                    setDialog({ kind: 'create', volume })
-                  },
-                },
-                t('panel.createTitle'),
-              ),
+              { style: { marginLeft: 'auto' } },
+              h(Button, {
+                kind: 'danger',
+                onClick: () => setDialog({ kind: 'deleteRoot', volume }),
+                disabled: busy !== '',
+                title: t('panel.deleteInstanceWarn'),
+              }, t('panel.deleteInstance')),
             ),
           ),
           h(
@@ -1622,14 +1658,6 @@ window.__ModuleLoader__.load({
                         ),
                         h(Button, { onClick: () => setDialog({ kind: 'rename', volume, workspace }) }, t('panel.rename')),
                         h(Button, { onClick: () => setDialog({ kind: 'backup', volume, workspace }) }, t('panel.backup')),
-                        h(
-                          Button,
-                          {
-                            kind: 'danger',
-                            onClick: () => setDialog({ kind: 'delete', volume, workspace }),
-                          },
-                          t('panel.delete'),
-                        ),
                       ),
                     ),
                     h(
@@ -1675,6 +1703,11 @@ window.__ModuleLoader__.load({
                   h(Badge, { tone: 'error' }, t('panel.offline')),
                   h('span', { style: { fontFamily: T.mono, fontSize: 12 } }, entry.root),
                   h('span', { style: { marginLeft: 'auto', fontSize: 11, color: T.labelTertiary } }, serverText(entry.reason, t)),
+                  h(Button, {
+                    onClick: () => void forgetOfflineRoot(entry.root),
+                    disabled: busy !== '',
+                    title: t('panel.offlineRemoveHint'),
+                  }, t('panel.offlineRemove')),
                 ),
               ),
             )
@@ -1736,6 +1769,8 @@ window.__ModuleLoader__.load({
           ? h(CreateDialog, {
               t,
               fixedRoot: undefined,
+              defaultRoot: volumes[0]?.root ?? '',
+              defaultName: t('panel.defaultWorkspaceName'),
               onClose: () => setShowCreate(false),
               onSubmit: async (values) => {
                 const volumes0 = volumes
@@ -1753,24 +1788,15 @@ window.__ModuleLoader__.load({
                   }),
                 )
                 if (result === undefined) return false
+                // Make the new root discoverable immediately, even on an older
+                // Host whose /create does not remember roots yet. /root/init is
+                // a long-standing route that writes the root into the index.
+                await request('/root/init', { root }).catch(() => undefined)
                 setShowCreate(false)
                 setNotice(`${t('panel.createTitle')} ✓ ${result.name}`)
-                await load(false)
-                return true
-              },
-            })
-          : null,
-
-        showInit
-          ? h(InitDialog, {
-              t,
-              onClose: () => setShowInit(false),
-              onSubmit: async (root) => {
-                const result = await run('init', () => request('/root/init', { root }))
-                if (result === undefined) return false
-                setShowInit(false)
-                setNotice(`${root} ${t('panel.ready')}`)
-                await load(false)
+                // Scan (not just /state) so the freshly indexed root + its new
+                // workspace show up in the list right away.
+                await load(true)
                 return true
               },
             })
@@ -1981,11 +2007,25 @@ window.__ModuleLoader__.load({
                       return result
                     },
                   })
+                : dialog.kind === 'deleteRoot'
+                  ? h(DeleteDialog, {
+                      t,
+                      workspace: { name: dialog.volume.root },
+                      volume: dialog.volume,
+                      busy: busy === 'root/delete',
+                      onClose: () => setDialog(null),
+                      onSubmit: async (confirmPhrase) => {
+                        const current = dialog
+                        await deleteRootInstance(current.volume, confirmPhrase)
+                        setDialog(null)
+                      },
+                    })
                 : dialog.kind === 'delete'
                   ? h(DeleteDialog, {
                       t,
                       workspace: dialog.workspace,
-                      busy: busy === 'delete',
+                      volume: dialog.volume,
+                      busy: busy === 'root/delete',
                       onClose: () => setDialog(null),
                       onSubmit: async (confirmPhrase, password) => {
                         const current = dialog
@@ -2068,9 +2108,9 @@ window.__ModuleLoader__.load({
     }
 
     /** Create form, used both inline and per volume. */
-    function CreateDialog({ t, fixedRoot, onClose, onSubmit }) {
-      const [root, setRoot] = React.useState(fixedRoot ?? '')
-      const [name, setName] = React.useState('')
+    function CreateDialog({ t, fixedRoot, defaultRoot, defaultName, onClose, onSubmit }) {
+      const [root, setRoot] = React.useState(fixedRoot ?? defaultRoot ?? '')
+      const [name, setName] = React.useState(defaultName ?? '')
       const [password, setPassword] = React.useState('')
       const [confirm, setConfirm] = React.useState('')
       const [notes, setNotes] = React.useState('')
@@ -2602,8 +2642,8 @@ window.__ModuleLoader__.load({
      * password (empty when the workspace has none). The Host validates both
      * again, so typing the phrase is mandatory even via a raw HTTP call.
      */
-    function DeleteDialog({ t, workspace, busy, onClose, onSubmit }) {
-      const phrase = t('panel.deletePhraseHint')
+    function DeleteDialog({ t, workspace, volume, busy, onClose, onSubmit }) {
+      const phrase = t('panel.deleteConfirmWord')
       const [typed, setTyped] = React.useState('')
       const [password, setPassword] = React.useState('')
       const [submitting, setSubmitting] = React.useState(false)
@@ -2620,7 +2660,7 @@ window.__ModuleLoader__.load({
       return h(
         Modal,
         {
-          title: `${t('panel.delete')} · ${workspace.name}`,
+          title: `${t('panel.deleteInstance')} · ${volume?.root ?? workspace.name}`,
           onClose,
           width: 460,
           footer: [
@@ -2633,6 +2673,7 @@ window.__ModuleLoader__.load({
             }, submitting ? t('panel.working') : t('panel.deleteNow')),
           ],
         },
+        h('div', { style: { fontSize: 12, color: T.error, marginBottom: 6 } }, t('panel.deleteInstanceWarn')),
         h('div', { style: { fontSize: 12, color: T.labelSecondary } }, t('panel.deletePhrase')),
         h(
           'div',
