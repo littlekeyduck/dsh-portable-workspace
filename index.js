@@ -79,7 +79,7 @@ import {
 import { findPortableRoots, readMarker, rootIsReachable, rootPathOf, checkRootTarget } from './lib/volumes.js'
 import { checkCompatibilities } from './lib/compatibility.js'
 import { clearAccount, describeAccount, importAccount, localHome, mergeCredentialRefs } from './lib/credentials.js'
-import { countSessionLogs, DEFAULT_EXCLUDE_NAMES, healSessionCwds, healProjcacheCwds, listSessions, transferSessions } from './lib/sessions.js'
+import { countSessionLogs, DEFAULT_EXCLUDE_NAMES, healSessionCwds, healProjcacheCwds, healSessionWorkspaceCwd, listSessions, transferSessions } from './lib/sessions.js'
 import { notFoundHint, resolvePluginSpec } from './lib/names.js'
 import {
   isAlive,
@@ -1048,10 +1048,13 @@ async function launchWorkspace(ctx, settings, { root, id, password, host, skipMi
   // Workspace; every session then inherited that `cwd`. Repair it before the
   // instance reads the registry.
   const healed = await healWorkspaceRegistry(paths).catch(() => 0)
-  // Session logs carry their own `cwd` in the header and the JSONL backend
-  // derives the log's folder from it, so a log left on an older path becomes
-  // unreadable after a move. Re-point them alongside the registry.
-  const sessions = await healSessionCwds(paths).catch(() => ({ rewritten: 0 }))
+  // NOTE: do NOT call healSessionCwds here. It forces EVERY session's cwd back
+  // to the single default workspace, which destroys user-created workspaces'
+  // session grouping (their chats fall into "ungrouped" after each restart).
+  // Instead, heal each session's cwd to match the workspace that CLAIMS it in
+  // the registry — including user-created workspaces.
+  const registryRaw = await readJson(join(paths.storagesDir, 'workspace.json')).catch(() => undefined)
+  const sessions = await healSessionWorkspaceCwd(paths.sessionsDir, registryRaw || {}).catch(() => 0)
   await writeLaunchPatch(paths, manifest.modelConfig)
   await writeStarterScript(paths, manifest).catch(() => undefined)
 
@@ -1108,7 +1111,7 @@ async function launchWorkspace(ctx, settings, { root, id, password, host, skipMi
     logPath: started.logPath,
     starter: join(paths.launchDir, 'start-portable.cmd'),
     healedWorkspaces: healed,
-    healedSessions: sessions.rewritten,
+    healedSessions: sessions,
   }
 }
 
