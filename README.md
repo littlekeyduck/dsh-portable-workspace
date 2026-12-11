@@ -19,7 +19,7 @@
 - **工程文件排除规则**：迁移时可按目录名排除 `node_modules`、`.git`、`.tmp` 等，支持自定义，任意层级匹配。
 - **实例生命周期**：可单独关闭某个工作区的实例；可选「关闭本机客户端后便携实例继续运行」，下次打开客户端再关。
 - **备份**：备份列表新增「打开路径」，在文件管理器中打开对应备份文件夹。
-- **自定义源**：仓库提供 DSH 插件市场格式的 `index.json`，可作为自定义插件源使用。
+- **统一插件源**：本插件收录在 [dsh-plugins](https://github.com/littlekeyduck/dsh-plugins) 的统一索引里，与其它 littlekeyduck 插件共用同一个源。
 
 ### 功能截图
 | 主面板 | 工作区卡片 |
@@ -44,12 +44,18 @@ DeepSeek.exe --expose-internals <cli.js> portable \
 ### 安装
 从 DSH 插件市场安装，或添加自定义源：
 ```
-https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
 ```
 安装后完全重启 DeepSeek，在侧栏打开「移动工作区」。
 
 ### 自定义源
-本仓库根目录的 `index.json` 遵循 DSH 插件市场索引格式（format 1）。把上面的 URL 加入 `plugin-market` 的 `indexes` 即可从市场安装本插件及其后续版本。
+上面的 URL 是 littlekeyduck 所有插件共用的统一索引（format 1）。把它加入 `plugin-market` 的 `indexes`，即可从市场安装本插件与其它插件，并跟随后续版本。索引维护在 [`dsh-plugins`](https://github.com/littlekeyduck/dsh-plugins) 仓库，本仓库不再自带 `index.json`。
+
+> 索引读不到（提示「无法读取此索引」）时换反代：DSH 主进程的 Node `fetch` 访问 `raw.githubusercontent.com` 走 IPv4 会被重置，浏览器能打开不代表市场能读。
+>
+> ```
+> https://gh-proxy.com/https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
+> ```
 
 ---
 
@@ -66,7 +72,7 @@ Fork of **AlecWong / YuJunZhiXue's `dsh-portable-workspace`** (original repo `Al
 - **Exclude rules**: skip `node_modules`, `.git`, `.tmp`, ... (customizable, matched at any depth) when copying project files.
 - **Instance lifecycle**: stop a single workspace instance; optional "keep portable instances running when the local client closes".
 - **Backups**: "Open path" button reveals the backup folder in the OS file manager.
-- **Custom source**: an `index.json` in DSH plugin-market format is published in this repo.
+- **Single market index**: this plugin is listed, together with every other littlekeyduck plugin, in [dsh-plugins](https://github.com/littlekeyduck/dsh-plugins).
 
 ### Screenshots
 See the tables above (Chinese section); the UI is illustrated visually and needs no translation.
@@ -77,7 +83,7 @@ Opening a workspace generates a `--patch` overlay and starts a detached instance
 ### Install
 Install from the DSH plugin market, or add this custom source URL:
 ```
-https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
 ```
 Fully restart DeepSeek, then open "Portable Workspace" from the sidebar.
 
@@ -96,12 +102,12 @@ Este plugin es un fork de **`dsh-portable-workspace` de AlecWong / YuJunZhiXue**
 - **Reglas de exclusión**: omite `node_modules`, `.git`, `.tmp`, ... (personalizable, en cualquier nivel) al copiar archivos.
 - **Ciclo de vida**: detener una instancia concreta; opción de mantener las instancias activas al cerrar el cliente local.
 - **Copias de seguridad**: botón "Abrir ruta" muestra la carpeta de la copia en el explorador.
-- **Fuente personalizada**: `index.json` en formato del mercado de DSH publicado en este repositorio.
+- **Índice único**: este plugin se publica junto con los demás plugins de littlekeyduck en [dsh-plugins](https://github.com/littlekeyduck/dsh-plugins).
 
 ### Instalación
 Instala desde el mercado de plugins de DSH o añade esta fuente personalizada:
 ```
-https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
 ```
 Reinicia DeepSeek por completo y abre "Espacio de trabajo portátil" en la barra lateral.
 
@@ -120,12 +126,12 @@ Reinicia DeepSeek por completo y abre "Espacio de trabajo portátil" en la barra
 - **除外ルール**：プロジェクトコピー時に `node_modules` / `.git` / `.tmp` などを任意階層で除外（カスタマイズ可）。
 - **インスタンス管理**：個別インスタンスの停止、ローカルクライアント終了後もポータブルインスタンスを維持するオプション。
 - **バックアップ**：「パスを開く」ボタンでバックアップ folder をファイルマネージャーで表示。
-- **カスタムソース**：DSH プラグインmarket 形式の `index.json` を公開。
+- **統一インデックス**：本プラグインは他の littlekeyduck プラグインと一緒に [dsh-plugins](https://github.com/littlekeyduck/dsh-plugins) に収録されています。
 
 ### インストール
 DSH プラグインmarket から、または以下のカスタムソースから導入：
 ```
-https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
 ```
 DeepSeek を完全に再起動し、サイドバーから「移動ワークスペース」を開いてください。
 
@@ -144,12 +150,12 @@ Fork de **`dsh-portable-workspace` par AlecWong / YuJunZhiXue** (dépôt d'origi
 - **Règles d'exclusion** : ignorer `node_modules`, `.git`, `.tmp`, ... (personnalisable, à tout niveau) lors de la copie.
 - **Cycle de vie** : arrêter une instance précise ; option pour garder les instances actives à la fermeture du client local.
 - **Sauvegardes** : bouton « Ouvrir le chemin » révélant le dossier de sauvegarde.
-- **Source personnalisée** : `index.json` au format market de DSH publié dans ce dépôt.
+- **Index unique** : ce plugin figure, avec tous les autres plugins littlekeyduck, dans [dsh-plugins](https://github.com/littlekeyduck/dsh-plugins).
 
 ### Installation
 Installez depuis le market de plugins DSH ou ajoutez cette source personnalisée :
 ```
-https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
 ```
 Redémarrez complètement DeepSeek puis ouvrez « Espace de travail portable » dans la barre latérale.
 
@@ -168,12 +174,12 @@ Fork von **`dsh-portable-workspace` von AlecWong / YuJunZhiXue** (Originalrepo `
 - **Ausschlussregeln** : `node_modules`, `.git`, `.tmp`, ... (anpassbar, auf jeder Ebene) beim Kopieren überspringen.
 - **Instanzverwaltung** : einzelne Instanz stoppen; Option, portable Instanzen beim Schließen des lokalen Clients laufen zu lassen.
 - **Backups** : Schaltfläche „Pfad öffnen" zeigt den Backup-Ordner im Dateimanager.
-- **Eigene Quelle** : `index.json` im DSH-Plugin-Market-Format in diesem Repo.
+- **Ein gemeinsamer Index**: dieses Plugin steht zusammen mit allen anderen littlekeyduck-Plugins in [dsh-plugins](https://github.com/littlekeyduck/dsh-plugins).
 
 ### Installation
 Aus dem DSH-Plugin-Market oder über diese benutzerdefinierte Quelle installieren:
 ```
-https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
 ```
 DeepSeek vollständig neu starten und „Portabler Arbeitsbereich" in der Seitenleiste öffnen.
 
@@ -192,12 +198,12 @@ DeepSeek vollständig neu starten und „Portabler Arbeitsbereich" in der Seiten
 - **Правила исключения** : пропускать `node_modules`, `.git`, `.tmp`, ... (настраиваемо, на любом уровне) при копировании.
 - **Управление экземплярами** : остановка одного экземпляра; опция сохранять переносимые экземпляры при закрытии локального клиента.
 - **Резервные копии** : кнопка «Открыть путь» показывает папку копии в файловом менеджере.
-- **Пользовательский источник** : `index.json` в формате маркета плагинов DSH опубликован в этом репозитории.
+- **Единый индекс**: плагин публикуется вместе с остальными плагинами littlekeyduck в [dsh-plugins](https://github.com/littlekeyduck/dsh-plugins).
 
 ### Установка
 Установите из маркета плагинов DSH или добавьте пользовательский источник:
 ```
-https://raw.githubusercontent.com/littlekeyduck/dsh-portable-workspace/main/index.json
+https://raw.githubusercontent.com/littlekeyduck/dsh-plugins/main/index.json
 ```
 Полностью перезапустите DeepSeek и откройте «Переносимое рабочее пространство» в боковой панели.
 
