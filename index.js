@@ -79,7 +79,7 @@ import {
 import { findPortableRoots, readMarker, rootIsReachable, rootPathOf, checkRootTarget } from './lib/volumes.js'
 import { checkCompatibilities } from './lib/compatibility.js'
 import { clearAccount, describeAccount, importAccount, localHome, mergeCredentialRefs } from './lib/credentials.js'
-import { countSessionLogs, DEFAULT_EXCLUDE_NAMES, healSessionCwds, healProjcacheCwds, healSessionWorkspaceCwd, listSessions, transferSessions } from './lib/sessions.js'
+import { countSessionLogs, DEFAULT_EXCLUDE_NAMES, healSessionCwds, healProjcacheCwds, healSessionWorkspaceCwd, healOrphanProjcache, listSessions, transferSessions } from './lib/sessions.js'
 import { notFoundHint, resolvePluginSpec } from './lib/names.js'
 import {
   isAlive,
@@ -1055,6 +1055,9 @@ async function launchWorkspace(ctx, settings, { root, id, password, host, skipMi
   // the registry — including user-created workspaces.
   const registryRaw = await readJson(join(paths.storagesDir, 'workspace.json')).catch(() => undefined)
   const sessions = await healSessionWorkspaceCwd(paths.sessionsDir, registryRaw || {}).catch(() => 0)
+  // Drop orphan projcache records left behind when a chat was deleted (they
+  // otherwise resurrect as ghost rows in the sidebar on every refresh).
+  await healOrphanProjcache(paths.sessionsDir, paths.storagesDir).catch(() => 0)
   await writeLaunchPatch(paths, manifest.modelConfig)
   await writeStarterScript(paths, manifest).catch(() => undefined)
 
